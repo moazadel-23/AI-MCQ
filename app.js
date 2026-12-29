@@ -29,7 +29,7 @@
   }
   function freshAll(theme) {
     return {
-      mode: "mcq100",
+      mode: "home",
       theme: theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"),
       mcq100: freshMcq100(),
       bonus: freshBonus(),
@@ -42,7 +42,7 @@
       const s = JSON.parse(localStorage.getItem(KEY));
       if (s && s.mcq100 && s.bonus && s.quick) {
         return {
-          mode: ["mcq100", "bonus", "quick"].includes(s.mode) ? s.mode : "mcq100",
+          mode: "home",
           theme: s.theme === "dark" ? "dark" : "light",
           mcq100: { ...freshMcq100(), ...s.mcq100 },
           bonus: { ...freshBonus(), ...s.bonus },
@@ -150,6 +150,10 @@
     const statTimer = $("statTimerVal");
     if (statTimer && qk.status === "running") {
       statTimer.textContent = fmtTime(qk.remainingSec);
+    }
+    const homePill = $("homeQuickPill");
+    if (homePill && qk.status === "running") {
+      homePill.textContent = "⏱ " + fmtTime(qk.remainingSec) + " Left";
     }
   }
 
@@ -1011,10 +1015,104 @@
     }
   }
 
+  // ---- Home Landing View ----
+  function renderHome() {
+    const m100 = calcFor(QUESTIONS, state.mcq100.answers);
+    const qk = state.quick;
+    const qkList = getQuickQuestions();
+    const qkStats = qkList.length ? calcFor(qkList, qk.answers) : null;
+
+    const mcqStatus = m100.answered
+      ? `${m100.answered}/100 Answered`
+      : "100 Questions · Ready";
+    const bonusStatus = "40 Marks · Solved";
+    const quickStatus = qk.status === "running"
+      ? `⏱ ${fmtTime(qk.remainingSec)} Left`
+      : qk.status === "finished" && qkStats
+        ? `Score: ${qkStats.correct}/${QUICK_COUNT}`
+        : "20 Qs · 10:00";
+
+    const quickCta = qk.status === "running" ? "Resume Quick Exam →" : "Start Quick Exam →";
+    const mcqCta = m100.answered ? "Continue 100 MCQs →" : "Start 100 MCQs →";
+
+    $("homeView").innerHTML = `
+      <div class="home-hero">
+        <h1>Choose Your Exam Mode</h1>
+        <p class="home-sub-ar" dir="rtl" lang="ar">اختر نظام الامتحان للبدء</p>
+      </div>
+
+      <div class="home-grid">
+        <button type="button" class="home-card c-blue" data-open="mcq100">
+          <div class="hc-top">
+            <span class="hc-icon">📚</span>
+            <span class="hc-pill">${mcqStatus}</span>
+          </div>
+          <div class="hc-head">
+            <h2>100 MCQs</h2>
+            <span class="hc-ar" dir="rtl" lang="ar">100 سؤال MCQ</span>
+          </div>
+          <span class="hc-cta">${mcqCta}</span>
+        </button>
+
+        <button type="button" class="home-card c-green" data-open="bonus">
+          <div class="hc-top">
+            <span class="hc-icon">🏆</span>
+            <span class="hc-pill green">${bonusStatus}</span>
+          </div>
+          <div class="hc-head">
+            <h2>Bonus Exam</h2>
+            <span class="hc-ar" dir="rtl" lang="ar">امتحان البونص</span>
+          </div>
+          <span class="hc-cta">Open Bonus Exam →</span>
+        </button>
+
+        <button type="button" class="home-card c-amber" data-open="quick">
+          <div class="hc-top">
+            <span class="hc-icon">⚡</span>
+            <span class="hc-pill amber" id="homeQuickPill">${quickStatus}</span>
+          </div>
+          <div class="hc-head">
+            <h2>Quick Exam</h2>
+            <span class="hc-ar" dir="rtl" lang="ar">امتحان سريع</span>
+          </div>
+          <span class="hc-cta">${quickCta}</span>
+        </button>
+      </div>`;
+
+    $("homeView").querySelectorAll("[data-open]").forEach(card => {
+      card.onclick = () => {
+        state.mode = card.dataset.open;
+        save();
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      };
+    });
+  }
+
   // ---- Master Render ----
   function render(scrollTo) {
     document.documentElement.dataset.theme = state.theme;
     $("themeBtn").textContent = state.theme === "dark" ? "☀️" : "🌙";
+    const isHome = state.mode === "home";
+    $("homeView").hidden = !isHome;
+    $("modeBar").hidden = isHome;
+    $("stats").hidden = isHome;
+    $("homeBtn").hidden = isHome;
+    $("mainLayout").classList.toggle("is-home", isHome);
+
+    if (isHome) {
+      $("brandSub").textContent = "Choose Your Exam Mode";
+      $("progressRow").hidden = true;
+      $("examView").hidden = true;
+      $("navigator").hidden = true;
+      $("navFab").hidden = true;
+      $("resultsView").hidden = true;
+      $("mainLayout").classList.add("single-col");
+      renderHome();
+      syncTimerVisuals();
+      return;
+    }
+
     renderModeBar();
     renderTopStats();
     if (state.mode === "mcq100") renderMcq100(scrollTo);
@@ -1032,7 +1130,14 @@
   }
 
   function confirmRestart() {
-    if (state.mode === "mcq100") {
+    if (state.mode === "home") {
+      confirmDialog("Reset all progress?", "This will clear your saved answers across 100 MCQs, Bonus Exam, and Quick Exam.", () => {
+        stopTimer();
+        translated.clear();
+        state = freshAll(state.theme);
+        save(); render(); window.scrollTo({ top: 0 });
+      });
+    } else if (state.mode === "mcq100") {
       confirmDialog("Restart 100 MCQs?", "All your answers in the 100 MCQ bank will be erased. This cannot be undone.", () => {
         state.mcq100 = freshMcq100();
         save(); render(); window.scrollTo({ top: 0 });
@@ -1050,6 +1155,16 @@
   }
 
   // ---- Event Wiring ----
+  const goHome = () => {
+    state.mode = "home";
+    save();
+    setNav(false);
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  $("homeBtn").onclick = goHome;
+  $("brandHome").onclick = goHome;
+  $("brandHome").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome(); } };
   document.querySelectorAll(".mode-btn").forEach(btn => {
     btn.onclick = () => {
       const target = btn.dataset.mode;

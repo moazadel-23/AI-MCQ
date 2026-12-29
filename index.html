@@ -4,26 +4,27 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Online Examination — 100 MCQs · Bonus Exam · Quick Exam</title>
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <header class="topbar" id="topbar">
   <div class="topbar-inner">
-    <div class="brand">
+    <div class="brand" id="brandHome" role="button" tabindex="0" title="Back to Home">
       <span class="logo">🧠</span>
       <div>
         <strong>AI Examination</strong>
-        <small id="brandSub">100 Multiple Choice Questions</small>
+        <small id="brandSub">Choose Your Exam Mode</small>
       </div>
     </div>
     <div class="stats" id="stats"></div>
     <div class="actions">
+      <button class="btn ghost" id="homeBtn" hidden>🏠 Home</button>
       <button class="btn ghost" id="themeBtn" aria-label="Toggle theme">🌙</button>
       <button class="btn ghost" id="restartTop">↻ Restart</button>
     </div>
   </div>
 
-  <nav class="mode-bar" aria-label="Exam Modes">
+  <nav class="mode-bar" id="modeBar" aria-label="Exam Modes">
     <button type="button" class="mode-btn active" data-mode="mcq100" id="modeMcq100">
       <span class="mode-icon">📚</span>
       <span class="mode-copy">
@@ -60,6 +61,7 @@
 </header>
 
 <main class="layout" id="mainLayout">
+  <section id="homeView" class="home-view" hidden></section>
   <section id="examView">
     <div id="modeBanner"></div>
     <div class="page-head" id="pageHead"><h2 id="pageTitle"></h2><span id="rangeText"></span></div>
@@ -95,7 +97,7 @@
   </div>
 </div>
 
-<script src="data.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="data.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
