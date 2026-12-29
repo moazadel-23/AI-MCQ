@@ -2,6 +2,8 @@
   const PER_PAGE = 10, TOTAL = QUESTIONS.length, PAGES = Math.ceil(TOTAL / PER_PAGE);
   const KEY = "ai-exam-state-v1";
   const $ = id => document.getElementById(id);
+  const TR_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>`;
+  const translated = new Set();
   let prevTheme = null;
   let state = load();
 
@@ -42,17 +44,28 @@
   }
 
   function questionCard(q) {
-    const a = state.answers[q.id], card = document.createElement("article");
-    card.className = "q-card" + (q.id === state.current ? " focus" : "");
+    const a = state.answers[q.id], isAr = translated.has(q.id), card = document.createElement("article");
+    card.className = "q-card" + (q.id === state.current ? " focus" : "") + (isAr ? " translated" : "");
     card.id = "q" + q.id;
-    card.innerHTML = `<div class="q-title"><span class="q-num">${q.id}</span><span></span></div><div class="opts"></div><div class="fb"></div>`;
-    card.querySelector(".q-title span:last-child").textContent = q.text;
+    card.innerHTML = `<div class="q-title"><span class="q-num">${q.id}</span><div class="q-text-wrap"><span class="q-en"></span><span class="q-ar" dir="rtl" lang="ar"></span></div><button type="button" class="tr-btn${isAr ? " active" : ""}" aria-pressed="${isAr}" aria-label="Translate question and answers" title="${isAr ? "إخفاء الترجمة" : "ترجمة السؤال والإجابات"}">${TR_ICON}<span class="tr-lbl">ع</span></button></div><div class="opts"></div><div class="fb"></div>`;
+    card.querySelector(".q-en").textContent = q.text;
+    card.querySelector(".q-ar").textContent = q.textAr || "";
+    const trBtn = card.querySelector(".tr-btn");
+    trBtn.onclick = () => {
+      const nowAr = !translated.has(q.id);
+      if (nowAr) translated.add(q.id); else translated.delete(q.id);
+      card.classList.toggle("translated", nowAr);
+      trBtn.classList.toggle("active", nowAr);
+      trBtn.setAttribute("aria-pressed", String(nowAr));
+      trBtn.title = nowAr ? "إخفاء الترجمة" : "ترجمة السؤال والإجابات";
+    };
     const opts = card.querySelector(".opts");
     q.options.forEach(o => {
       const b = document.createElement("button");
       b.className = "opt"; b.disabled = !!a;
-      b.innerHTML = `<span class="ltr">${o.letter}</span><span></span>`;
-      b.lastChild.textContent = o.text;
+      b.innerHTML = `<span class="ltr">${o.letter}</span><span class="opt-body"><span class="opt-en"></span><span class="opt-ar" dir="rtl" lang="ar"></span></span>`;
+      b.querySelector(".opt-en").textContent = o.text;
+      b.querySelector(".opt-ar").textContent = o.textAr || "";
       if (a) { if (o.letter === q.answer) b.classList.add("correct"); else if (o.letter === a) b.classList.add("wrong"); }
       b.onclick = () => answer(q.id, o.letter);
       opts.appendChild(b);
@@ -60,9 +73,10 @@
     if (a) {
       const ok = a === q.answer, fb = card.querySelector(".fb");
       const corr = q.options.find(o => o.letter === q.answer);
-      fb.innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}">${ok ? "✔ Correct Answer!" : "✘ Incorrect Answer!"}<small></small></div>`;
+      fb.innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}">${ok ? "✔ Correct Answer!" : "✘ Incorrect Answer!"}<small></small><div class="fb-ar" dir="rtl" lang="ar"></div></div>`;
       fb.querySelector("small").textContent = (ok ? "" : `Correct answer: ${corr.letter}. ${corr.text}. `) + (q.explanation || "");
       if (ok && !q.explanation) fb.querySelector("small").remove();
+      fb.querySelector(".fb-ar").textContent = ok ? "✔ إجابة صحيحة!" : `✘ إجابة خاطئة! الإجابة الصحيحة: ${corr.letter}. ${corr.textAr || corr.text}`;
     }
     return card;
   }
@@ -108,11 +122,26 @@
         const a = state.answers[q.id], st = !a ? "none" : a === q.answer ? "correct" : "wrong";
         if (f !== "all" && f !== st) return;
         const get = l => { const o = q.options.find(x => x.letter === l); return o ? `${o.letter}. ${o.text}` : ""; };
-        const d = document.createElement("div"); d.className = "rev-item " + st;
-        d.innerHTML = `<b></b><p>Your answer: <span class="tag ${st === "correct" ? "g" : st === "wrong" ? "r" : "m"}"></span></p><p>Correct answer: <span class="tag g"></span></p><p class="tag ${st === "correct" ? "g" : st === "wrong" ? "r" : "m"}">${st === "correct" ? "✔ Correct" : st === "wrong" ? "✘ Mistake" : "— Unanswered"}</p>`;
+        const getAr = l => { const o = q.options.find(x => x.letter === l); return o ? `${o.letter}. ${o.textAr || o.text}` : ""; };
+        const isAr = translated.has(q.id);
+        const d = document.createElement("div"); d.className = "rev-item " + st + (isAr ? " translated" : "");
+        d.innerHTML = `<div class="rev-head"><div class="q-text-wrap"><b></b><span class="q-ar" dir="rtl" lang="ar"></span></div><button type="button" class="tr-btn${isAr ? " active" : ""}" aria-pressed="${isAr}" aria-label="Translate question and answers" title="${isAr ? "إخفاء الترجمة" : "ترجمة السؤال والإجابات"}">${TR_ICON}<span class="tr-lbl">ع</span></button></div><p>Your answer: <span class="tag ${st === "correct" ? "g" : st === "wrong" ? "r" : "m"}"></span></p><p class="rev-ar" dir="rtl" lang="ar"></p><p>Correct answer: <span class="tag g"></span></p><p class="rev-ar" dir="rtl" lang="ar"></p><p class="tag ${st === "correct" ? "g" : st === "wrong" ? "r" : "m"}">${st === "correct" ? "✔ Correct" : st === "wrong" ? "✘ Mistake" : "— Unanswered"}</p>`;
         d.querySelector("b").textContent = `${q.id}. ${q.text}`;
+        d.querySelector(".q-ar").textContent = q.textAr || "";
         const t = d.querySelectorAll(".tag");
         t[0].textContent = a ? get(a) : "Not answered"; t[1].textContent = get(q.answer);
+        const ars = d.querySelectorAll(".rev-ar");
+        ars[0].textContent = "إجابتك: " + (a ? getAr(a) : "لم تتم الإجابة");
+        ars[1].textContent = "الإجابة الصحيحة: " + getAr(q.answer);
+        const trBtn = d.querySelector(".tr-btn");
+        trBtn.onclick = () => {
+          const nowAr = !translated.has(q.id);
+          if (nowAr) translated.add(q.id); else translated.delete(q.id);
+          d.classList.toggle("translated", nowAr);
+          trBtn.classList.toggle("active", nowAr);
+          trBtn.setAttribute("aria-pressed", String(nowAr));
+          trBtn.title = nowAr ? "إخفاء الترجمة" : "ترجمة السؤال والإجابات";
+        };
         $("revList").appendChild(d);
       });
     };
@@ -142,7 +171,7 @@
   }
   function confirmRestart() {
     confirmDialog("Restart exam?", "All your answers and progress will be erased. This cannot be undone.", () => {
-      prevTheme = state.theme; state = fresh(); save(); render(); window.scrollTo({ top: 0 });
+      prevTheme = state.theme; translated.clear(); state = fresh(); save(); render(); window.scrollTo({ top: 0 });
     });
   }
 
