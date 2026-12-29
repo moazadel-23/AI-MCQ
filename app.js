@@ -22,7 +22,7 @@
     return { answers: {}, page: 1, current: 1, showResults: false };
   }
   function freshBonus() {
-    return { section: "A", answers: {}, current: 1, showResults: false, studyMode: true, showModelB: true, showModelC: true };
+    return { section: "A", answers: {}, current: 1, showResults: false, showModelB: true, showModelC: true };
   }
   function freshQuick() {
     return { status: "idle", questionIds: [], answers: {}, page: 1, current: 1, remainingSec: QUICK_SECONDS, totalSec: QUICK_SECONDS, timedOut: false, showResults: false };
@@ -121,19 +121,21 @@
 
   function syncTimerVisuals() {
     const qk = state.quick;
-    const pill = $("pillQuick");
+    const quickPills = document.querySelectorAll('[data-pill="quick"]');
+    let qText = "10:00", isWarn = false, isDanger = false;
     if (qk.status === "running") {
-      pill.textContent = "⏱ " + fmtTime(qk.remainingSec);
-      pill.classList.toggle("warn", qk.remainingSec <= 120 && qk.remainingSec > 60);
-      pill.classList.toggle("danger", qk.remainingSec <= 60);
+      qText = "⏱ " + fmtTime(qk.remainingSec);
+      isWarn = qk.remainingSec <= 120 && qk.remainingSec > 60;
+      isDanger = qk.remainingSec <= 60;
     } else if (qk.status === "finished") {
       const s = calcFor(getQuickQuestions(), qk.answers);
-      pill.textContent = `${s.correct}/${QUICK_COUNT}`;
-      pill.classList.remove("warn", "danger");
-    } else {
-      pill.textContent = "10:00";
-      pill.classList.remove("warn", "danger");
+      qText = `${s.correct}/${QUICK_COUNT}`;
     }
+    quickPills.forEach(pill => {
+      pill.textContent = qText;
+      pill.classList.toggle("warn", isWarn);
+      pill.classList.toggle("danger", isDanger);
+    });
 
     const clockEl = $("quickClock");
     const timerBar = $("quickTimerFill");
@@ -220,12 +222,12 @@
     });
 
     const m100 = calcFor(QUESTIONS, state.mcq100.answers);
-    $("pillMcq100").textContent = m100.answered ? `${m100.answered}/100` : "100 Qs";
+    const m100Txt = m100.answered ? `${m100.answered}/100` : "100 Qs";
+    document.querySelectorAll('[data-pill="mcq100"]').forEach(el => { el.textContent = m100Txt; });
 
     const bA = calcFor(BONUS_EXAM.sectionA, state.bonus.answers);
-    $("pillBonus").textContent = state.bonus.studyMode
-      ? "Solved · 40M"
-      : (bA.answered ? `A: ${bA.answered}/20` : "40 Marks");
+    const bTxt = bA.answered ? `A: ${bA.answered}/20` : "40 Marks";
+    document.querySelectorAll('[data-pill="bonus"]').forEach(el => { el.textContent = bTxt; });
 
     syncTimerVisuals();
   }
@@ -247,19 +249,20 @@
       $("progressText").textContent = `${s.answered}/${s.total} (${Math.round(s.answered / s.total * 100)}%)`;
       $("levelBadge").textContent = s.answered ? level(s.accuracy) : "Not started";
     } else if (state.mode === "bonus") {
-      $("brandSub").textContent = "Bonus Exam — Fully Solved (40 Marks)";
+      $("brandSub").textContent = "Bonus Exam — Artificial Intelligence (40 Marks)";
       const s = calcFor(BONUS_EXAM.sectionA, state.bonus.answers);
-      if (state.bonus.section === "A" && !state.bonus.studyMode) {
+      if (state.bonus.section === "A") {
         $("stats").innerHTML =
-          stat("", 20, "Sec A") +
+          stat("", 20, "Total") +
           stat("p", s.answered, "Answered") +
           stat("g", s.correct, "Correct") +
           stat("r", s.wrong, "Incorrect") +
+          stat("", s.remaining, "Remaining") +
           stat("p", s.accuracy + "%", "Accuracy");
         progressRow.hidden = false;
         $("progressFill").style.width = (s.answered / 20 * 100) + "%";
         $("progressText").textContent = `Section A: ${s.answered}/20 (${Math.round(s.answered / 20 * 100)}%)`;
-        $("levelBadge").textContent = s.answered ? level(s.accuracy) : "Quiz Mode";
+        $("levelBadge").textContent = s.answered ? level(s.accuracy) : "Not started";
       } else {
         $("stats").innerHTML =
           stat("p", "20", "Sec A (MCQ)") +
@@ -268,8 +271,8 @@
           stat("g", "40", "Total Marks");
         progressRow.hidden = false;
         $("progressFill").style.width = "100%";
-        $("progressText").textContent = "Bonus Exam · Complete Model Solutions";
-        $("levelBadge").textContent = state.bonus.studyMode ? "Solved Guide ✅" : "Self-Test Mode";
+        $("progressText").textContent = "Bonus Exam · Model Solutions";
+        $("levelBadge").textContent = "Solved Guide ✅";
       }
     } else {
       $("brandSub").textContent = "Quick Exam — 20 Questions · 10 Minutes";
@@ -680,7 +683,7 @@
         backLabel: "← Back to Bonus Exam",
         restartLabel: "↻ Retry Section A",
         onBack: () => { b.showResults = false; save(); render(); },
-        onRestart: () => { b.answers = {}; b.showResults = false; b.studyMode = false; b.current = 1; save(); render(); }
+        onRestart: () => { b.answers = {}; b.showResults = false; b.current = 1; save(); render(); }
       });
       return;
     }
@@ -697,8 +700,8 @@
         <div class="bonus-hero-top">
           <div>
             <span class="hero-tag">🏆 BONUS EXAM — ARTIFICIAL INTELLIGENCE</span>
-            <h2>Complete Solved Bonus Exam</h2>
-            <p>Section A: 20 MCQs (20 Marks) · Section B: 10 Short Answers (10 Marks) · Section C: 10 Long/Theoretical (10 Marks)</p>
+            <h2>Bonus Exam (40 Marks)</h2>
+            <p>Section A: 20 Interactive MCQs (20 Marks) · Section B: 10 Short Answers (10 Marks) · Section C: 10 Long/Theoretical (10 Marks)</p>
           </div>
           <div class="bonus-controls" id="bonusControls"></div>
         </div>
@@ -732,28 +735,20 @@
     $("pager").hidden = true;
 
     if (b.section === "A") {
-      controls.innerHTML = `
-        <button type="button" class="btn ${b.studyMode ? "primary" : ""}" id="toggleStudyA">
-          ${b.studyMode ? "✅ Showing Solved Answers" : "👁️ Show All Solutions"}
-        </button>
-        <button type="button" class="btn ${!b.studyMode ? "primary" : ""}" id="toggleQuizA">
-          ✏️ Test Yourself (Quiz)
-        </button>`;
-      $("toggleStudyA").onclick = () => { b.studyMode = true; save(); render(); };
-      $("toggleQuizA").onclick = () => { b.studyMode = false; save(); render(); };
+      controls.innerHTML = "";
 
       $("pageHead").hidden = false;
       $("pageTitle").textContent = "Section A: Multiple Choice Questions";
-      $("rangeText").textContent = b.studyMode ? "20 Questions · All Solved with Explanations" : "20 Questions · Interactive Quiz (20 Marks)";
-      $("finishWrap").hidden = b.studyMode;
+      $("rangeText").textContent = "20 Questions · 20 Marks (Instant Feedback)";
+      $("finishWrap").hidden = false;
       $("finishBtn").textContent = "View Section A Results";
 
       BONUS_EXAM.sectionA.forEach(q => {
         box.appendChild(mcqCard(q, {
           prefix: "bA",
-          userAnswer: b.studyMode ? null : b.answers[q.id],
+          userAnswer: b.answers[q.id],
           currentId: b.current,
-          revealAnswer: b.studyMode,
+          revealAnswer: false,
           onAnswer: (id, letter) => {
             if (b.answers[id]) return;
             b.answers[id] = letter;
@@ -807,11 +802,11 @@
     const b = state.bonus;
     if (b.section === "A") {
       renderNavFor(BONUS_EXAM.sectionA, {
-        answers: b.studyMode ? null : b.answers,
-        solvedAll: b.studyMode,
+        answers: b.answers,
+        solvedAll: false,
         currentId: b.current,
         title: "Section A Navigator (20)",
-        showLegend: !b.studyMode,
+        showLegend: true,
         onJump: id => {
           b.current = id;
           save();
@@ -1025,7 +1020,8 @@
     const mcqStatus = m100.answered
       ? `${m100.answered}/100 Answered`
       : "100 Questions · Ready";
-    const bonusStatus = "40 Marks · Solved";
+    const bA = calcFor(BONUS_EXAM.sectionA, state.bonus.answers);
+    const bonusStatus = bA.answered ? `A: ${bA.answered}/20 · 40M` : "20 MCQs · 40 Marks";
     const quickStatus = qk.status === "running"
       ? `⏱ ${fmtTime(qk.remainingSec)} Left`
       : qk.status === "finished" && qkStats
@@ -1089,15 +1085,30 @@
     });
   }
 
+  // ---- Mobile Sidebar & Collapsible Stats ----
+  const setSide = open => {
+    $("mobileSidebar").classList.toggle("open", open);
+    $("sideBackdrop").classList.toggle("show", open);
+  };
+  const setStatsOpen = open => {
+    $("topbar").classList.toggle("stats-open", open);
+    $("statsToggle").classList.toggle("active", open);
+    $("statsToggle").setAttribute("aria-expanded", String(open));
+  };
+
   // ---- Master Render ----
   function render(scrollTo) {
     document.documentElement.dataset.theme = state.theme;
     $("themeBtn").textContent = state.theme === "dark" ? "☀️" : "🌙";
     const isHome = state.mode === "home";
+    const showStatsToggle = !isHome && !(state.mode === "quick" && state.quick.status === "idle");
     $("homeView").hidden = !isHome;
     $("modeBar").hidden = isHome;
     $("stats").hidden = isHome;
     $("homeBtn").hidden = isHome;
+    $("menuBtn").hidden = isHome;
+    $("statsToggle").hidden = !showStatsToggle;
+    if (!showStatsToggle) setStatsOpen(false);
     $("mainLayout").classList.toggle("is-home", isHome);
 
     if (isHome) {
@@ -1143,7 +1154,7 @@
         save(); render(); window.scrollTo({ top: 0 });
       });
     } else if (state.mode === "bonus") {
-      confirmDialog("Reset Bonus Exam?", "Reset your Bonus Exam quiz progress and restore solved study view?", () => {
+      confirmDialog("Reset Bonus Exam?", "All your answers in Bonus Exam Section A will be erased.", () => {
         state.bonus = freshBonus();
         save(); render(); window.scrollTo({ top: 0 });
       });
@@ -1159,19 +1170,29 @@
     state.mode = "home";
     save();
     setNav(false);
+    setSide(false);
+    setStatsOpen(false);
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   $("homeBtn").onclick = goHome;
+  $("sideHomeBtn").onclick = goHome;
   $("brandHome").onclick = goHome;
   $("brandHome").onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); goHome(); } };
+
+  $("menuBtn").onclick = () => { setNav(false); setSide(true); };
+  $("sideClose").onclick = $("sideBackdrop").onclick = () => setSide(false);
+  $("statsToggle").onclick = () => setStatsOpen(!$("topbar").classList.contains("stats-open"));
+
   document.querySelectorAll(".mode-btn").forEach(btn => {
     btn.onclick = () => {
       const target = btn.dataset.mode;
+      setSide(false);
+      setNav(false);
+      setStatsOpen(false);
       if (target === state.mode) return;
       state.mode = target;
       save();
-      setNav(false);
       render();
       window.scrollTo({ top: 0, behavior: "smooth" });
     };

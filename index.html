@@ -4,23 +4,25 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Online Examination — 100 MCQs · Bonus Exam · Quick Exam</title>
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 <header class="topbar" id="topbar">
   <div class="topbar-inner">
+    <button type="button" class="btn ghost menu-btn" id="menuBtn" aria-label="Open menu" hidden>☰</button>
     <div class="brand" id="brandHome" role="button" tabindex="0" title="Back to Home">
       <span class="logo">🧠</span>
       <div>
-        <strong>AI Examination</strong>
+        <strong>AI<span class="brand-ext"> Examination</span></strong>
         <small id="brandSub">Choose Your Exam Mode</small>
       </div>
     </div>
     <div class="stats" id="stats"></div>
     <div class="actions">
-      <button class="btn ghost" id="homeBtn" hidden>🏠 Home</button>
-      <button class="btn ghost" id="themeBtn" aria-label="Toggle theme">🌙</button>
-      <button class="btn ghost" id="restartTop">↻ Restart</button>
+      <button type="button" class="btn ghost stats-toggle" id="statsToggle" aria-expanded="false" aria-label="Toggle statistics" title="Show/Hide Stats" hidden>📊</button>
+      <button type="button" class="btn ghost" id="homeBtn" title="Home" hidden><span class="act-ic">🏠</span><span class="act-lbl"> Home</span></button>
+      <button type="button" class="btn ghost" id="themeBtn" aria-label="Toggle theme" title="Toggle theme">🌙</button>
+      <button type="button" class="btn ghost" id="restartTop" title="Restart"><span class="act-ic">↻</span><span class="act-lbl"> Restart</span></button>
     </div>
   </div>
 
@@ -31,16 +33,16 @@
         <span class="mode-title">100 MCQs <span class="mode-ar" dir="rtl">100 سؤال</span></span>
         <span class="mode-meta">Full Question Bank</span>
       </span>
-      <span class="mode-pill" id="pillMcq100">100 Qs</span>
+      <span class="mode-pill" data-pill="mcq100" id="pillMcq100">100 Qs</span>
     </button>
 
     <button type="button" class="mode-btn" data-mode="bonus" id="modeBonus">
       <span class="mode-icon">🏆</span>
       <span class="mode-copy">
         <span class="mode-title">Bonus Exam <span class="mode-ar" dir="rtl">امتحان البونص</span></span>
-        <span class="mode-meta">Solved · Sections A, B &amp; C</span>
+        <span class="mode-meta">20 MCQs · Sections A, B &amp; C</span>
       </span>
-      <span class="mode-pill accent" id="pillBonus">40 Marks</span>
+      <span class="mode-pill accent" data-pill="bonus" id="pillBonus">40 Marks</span>
     </button>
 
     <button type="button" class="mode-btn" data-mode="quick" id="modeQuick">
@@ -49,7 +51,7 @@
         <span class="mode-title">Quick Exam <span class="mode-ar" dir="rtl">امتحان سريع</span></span>
         <span class="mode-meta">20 Random Qs · 10 Min</span>
       </span>
-      <span class="mode-pill timer" id="pillQuick">10:00</span>
+      <span class="mode-pill timer" data-pill="quick" id="pillQuick">10:00</span>
     </button>
   </nav>
 
@@ -87,6 +89,45 @@
 
   <section id="resultsView" hidden></section>
 </main>
+<aside class="sidebar" id="mobileSidebar" aria-label="Exam Modes Menu">
+  <div class="side-head">
+    <div class="side-brand"><span>🧠</span><strong>AI Exam Modes</strong></div>
+    <button type="button" class="btn ghost" id="sideClose" aria-label="Close menu">✕</button>
+  </div>
+  <div class="side-list">
+    <button type="button" class="mode-btn" data-mode="mcq100">
+      <span class="mode-icon">📚</span>
+      <span class="mode-copy">
+        <span class="mode-title">100 MCQs <span class="mode-ar" dir="rtl">100 سؤال</span></span>
+        <span class="mode-meta">Full Question Bank</span>
+      </span>
+      <span class="mode-pill" data-pill="mcq100">100 Qs</span>
+    </button>
+
+    <button type="button" class="mode-btn" data-mode="bonus">
+      <span class="mode-icon">🏆</span>
+      <span class="mode-copy">
+        <span class="mode-title">Bonus Exam <span class="mode-ar" dir="rtl">امتحان البونص</span></span>
+        <span class="mode-meta">20 MCQs · Sections A, B &amp; C</span>
+      </span>
+      <span class="mode-pill accent" data-pill="bonus">40 Marks</span>
+    </button>
+
+    <button type="button" class="mode-btn" data-mode="quick">
+      <span class="mode-icon">⚡</span>
+      <span class="mode-copy">
+        <span class="mode-title">Quick Exam <span class="mode-ar" dir="rtl">امتحان سريع</span></span>
+        <span class="mode-meta">20 Random Qs · 10 Min</span>
+      </span>
+      <span class="mode-pill timer" data-pill="quick">10:00</span>
+    </button>
+  </div>
+  <div class="side-foot">
+    <button type="button" class="btn" id="sideHomeBtn">🏠 Back to Home</button>
+  </div>
+</aside>
+<div class="backdrop" id="sideBackdrop"></div>
+
 <button class="fab" id="navFab" aria-label="Question navigator">▦ Questions</button>
 <div class="backdrop" id="navBackdrop"></div>
 
@@ -97,7 +138,7 @@
   </div>
 </div>
 
-<script src="data.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="data.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
