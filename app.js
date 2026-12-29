@@ -284,18 +284,26 @@
           : "p";
         const timeStr = qk.status === "running" ? fmtTime(qk.remainingSec) : fmtTime(qk.totalSec - qk.remainingSec);
         const timeLbl = qk.status === "running" ? "Time Left" : "Time Used";
-        $("stats").innerHTML =
-          `<div class="stat ${tCls}"><b id="statTimerVal">${timeStr}</b><span>${timeLbl}</span></div>` +
-          stat("p", `${s.answered}/${s.total}`, "Answered") +
-          stat("g", s.correct, "Correct") +
-          stat("r", s.wrong, "Incorrect") +
-          stat("p", s.accuracy + "%", "Accuracy");
+        if (qk.status === "running") {
+          $("stats").innerHTML =
+            `<div class="stat ${tCls}"><b id="statTimerVal">${timeStr}</b><span>${timeLbl}</span></div>` +
+            stat("p", `${s.answered}/${s.total}`, "Answered") +
+            stat("", s.remaining, "Remaining") +
+            stat("", s.total, "Total");
+        } else {
+          $("stats").innerHTML =
+            `<div class="stat ${tCls}"><b id="statTimerVal">${timeStr}</b><span>${timeLbl}</span></div>` +
+            stat("p", `${s.answered}/${s.total}`, "Answered") +
+            stat("g", s.correct, "Correct") +
+            stat("r", s.wrong, "Incorrect") +
+            stat("p", s.accuracy + "%", "Accuracy");
+        }
         progressRow.hidden = false;
         $("progressFill").style.width = (s.answered / s.total * 100) + "%";
         $("progressText").textContent = `${s.answered}/${s.total} (${Math.round(s.answered / s.total * 100)}%)`;
         $("levelBadge").textContent = qk.status === "finished"
           ? (qk.timedOut ? "⏰ Time's Up" : level(s.score))
-          : (s.answered ? level(s.accuracy) : "In Progress");
+          : (s.remaining === 0 ? "Ready to Submit ✅" : "Exam in Progress");
       }
     }
   }
@@ -304,7 +312,7 @@
   function makeTrKey(prefix, id) { return `${prefix}:${id}`; }
 
   function mcqCard(q, opts) {
-    const { prefix, userAnswer, currentId, revealAnswer, showSource, onAnswer } = opts;
+    const { prefix, userAnswer, currentId, revealAnswer, deferGrading, showSource, onAnswer } = opts;
     const trKey = makeTrKey(prefix, q.id);
     const isAr = translated.has(trKey);
     const card = document.createElement("article");
@@ -327,7 +335,7 @@
     };
 
     const optsBox = card.querySelector(".opts");
-    const locked = !!userAnswer || !!revealAnswer;
+    const locked = deferGrading ? false : (!!userAnswer || !!revealAnswer);
     q.options.forEach(o => {
       const b = document.createElement("button");
       b.className = "opt";
@@ -335,7 +343,9 @@
       b.innerHTML = `<span class="ltr">${o.letter}</span><span class="opt-body"><span class="opt-en"></span><span class="opt-ar" dir="rtl" lang="ar"></span></span>`;
       b.querySelector(".opt-en").textContent = o.text;
       b.querySelector(".opt-ar").textContent = o.textAr || "";
-      if (userAnswer) {
+      if (deferGrading) {
+        if (userAnswer && o.letter === userAnswer) b.classList.add("selected");
+      } else if (userAnswer) {
         if (o.letter === q.answer) b.classList.add("correct");
         else if (o.letter === userAnswer) b.classList.add("wrong");
       } else if (revealAnswer && o.letter === q.answer) {
@@ -347,7 +357,7 @@
 
     const fb = card.querySelector(".fb");
     const corr = q.options.find(o => o.letter === q.answer);
-    if (userAnswer) {
+    if (!deferGrading && userAnswer) {
       const ok = userAnswer === q.answer;
       fb.innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}">${ok ? "✔ Correct Answer!" : "✘ Incorrect Answer!"}<small></small><div class="fb-ar" dir="rtl" lang="ar"></div></div>`;
       const smallText = (ok ? "" : `Correct answer: ${corr.letter}. ${corr.text}. `) + (q.explanation || "");
@@ -357,7 +367,7 @@
         ? ("✔ إجابة صحيحة!" + (q.explanationAr ? " — " + q.explanationAr : ""))
         : (`✘ إجابة خاطئة! الإجابة الصحيحة: ${corr.letter}. ${corr.textAr || corr.text}` + (q.explanationAr ? " — " + q.explanationAr : ""));
       fb.querySelector(".fb-ar").textContent = arLine;
-    } else if (revealAnswer) {
+    } else if (!deferGrading && revealAnswer) {
       fb.innerHTML = `<div class="feedback ok">✔ Model Answer: ${corr.letter}. ${corr.text}<small></small><div class="fb-ar" dir="rtl" lang="ar"></div></div>`;
       if (q.explanation) fb.querySelector("small").textContent = q.explanation;
       else fb.querySelector("small").remove();
@@ -450,9 +460,15 @@
 
   // ---- Navigator Rendering ----
   function renderNavFor(items, opts) {
-    const { answers, currentId, solvedAll, onJump, title, showLegend } = opts;
+    const { answers, currentId, solvedAll, deferGrading, onJump, title, showLegend } = opts;
     $("navTitle").textContent = title || "Question Navigator";
-    $("navLegend").hidden = showLegend === false;
+    const legend = $("navLegend");
+    legend.hidden = showLegend === false;
+    if (showLegend !== false) {
+      legend.innerHTML = deferGrading
+        ? `<li><i class="dot answered"></i>Answered</li><li><i class="dot none"></i>Unanswered</li><li><i class="dot current"></i>Current</li>`
+        : `<li><i class="dot correct"></i>Correct</li><li><i class="dot wrong"></i>Incorrect</li><li><i class="dot none"></i>Unanswered</li><li><i class="dot current"></i>Current</li>`;
+    }
     const grid = $("navGrid");
     grid.innerHTML = "";
     grid.className = "nav-grid" + (items.length <= 20 ? " compact" : "");
@@ -464,7 +480,7 @@
         cls = "correct";
       } else if (answers) {
         const a = answers[item.id];
-        if (a) cls = a === item.answer ? "correct" : "wrong";
+        if (a) cls = deferGrading ? "answered" : (a === item.answer ? "correct" : "wrong");
       }
       if (item.id === currentId) cls += " current";
       b.className = cls.trim();
@@ -850,11 +866,11 @@
         <div class="quick-launch">
           <div class="quick-badge">⚡ TIMED CHALLENGE · امتحان سريع</div>
           <h1>Quick AI Exam</h1>
-          <p class="quick-sub">Test your readiness with <strong>20 random questions</strong> drawn from the full AI question bank under a strict <strong>10-minute countdown</strong>.</p>
+          <p class="quick-sub">Answer <strong>20 random questions</strong> under a <strong>10-minute countdown</strong>. You can change your choices freely, then click <strong>Submit</strong> to see your score and right/wrong answers.</p>
           <div class="quick-specs">
             <div class="spec-card"><span>📝</span><b>20</b><small>Random MCQs</small></div>
             <div class="spec-card"><span>⏱️</span><b>10:00</b><small>Countdown Timer</small></div>
-            <div class="spec-card"><span>🎯</span><b>Auto</b><small>Submit on Timeout</small></div>
+            <div class="spec-card"><span>🔒</span><b>Exam Mode</b><small>Results After Submit</small></div>
             <div class="spec-card"><span>🌐</span><b>EN / ع</b><small>Instant Translation</small></div>
           </div>
           <button type="button" class="btn primary quick-start-btn" id="startQuickBtn">▶ Start Quick Exam (10:00)</button>
@@ -903,12 +919,12 @@
           <span class="timer-dot"></span>
           <div>
             <strong>⚡ Quick Exam in Progress</strong>
-            <small>20 Random Questions · Auto-submits at 00:00</small>
+            <small>Select your answers freely · Results &amp; corrections appear after Submit</small>
           </div>
         </div>
         <div class="timer-right">
           <div class="clock" id="quickClock">${fmtTime(qk.remainingSec)}</div>
-          <button type="button" class="btn success btn-sm" id="submitQuickTop">Submit Now</button>
+          <button type="button" class="btn success btn-sm" id="submitQuickTop">Submit Exam</button>
         </div>
         <div class="timer-track"><div class="timer-fill" id="quickTimerFill" style="width:${pct}%"></div></div>
       </div>`;
@@ -928,27 +944,36 @@
 
     const box = $("questions");
     box.innerHTML = "";
+    const handleQuickPick = (id, letter) => {
+      if (qk.status !== "running") return;
+      qk.answers[id] = letter;
+      qk.current = id;
+      save();
+      const old = $("q" + id);
+      if (old) {
+        old.replaceWith(mcqCard(list[id - 1], {
+          prefix: "qk",
+          userAnswer: letter,
+          currentId: id,
+          deferGrading: true,
+          showSource: true,
+          onAnswer: handleQuickPick
+        }));
+      }
+      renderModeBar();
+      renderTopStats();
+      renderQuickNav(list);
+    };
+
     list.slice(start, start + PER_PAGE).forEach(q => {
       box.appendChild(mcqCard(q, {
         prefix: "qk",
         userAnswer: qk.answers[q.id],
         currentId: qk.current,
         revealAnswer: false,
+        deferGrading: true,
         showSource: true,
-        onAnswer: (id, letter) => {
-          if (qk.answers[id] || qk.status !== "running") return;
-          qk.answers[id] = letter;
-          qk.current = id;
-          save();
-          const old = $("q" + id);
-          if (old) old.replaceWith(mcqCard(list[id - 1], { prefix: "qk", userAnswer: letter, currentId: id, showSource: true }));
-          renderModeBar();
-          renderTopStats();
-          renderQuickNav(list);
-          if (calcFor(list, qk.answers).answered === list.length) {
-            setTimeout(() => finishQuickExam(false), 700);
-          }
-        }
+        onAnswer: handleQuickPick
       }));
     });
 
@@ -964,6 +989,7 @@
     renderNavFor(list, {
       answers: qk.answers,
       currentId: qk.current,
+      deferGrading: true,
       title: "Quick Exam Navigator (20)",
       showLegend: true,
       onJump: id => {

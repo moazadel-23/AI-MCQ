@@ -187,6 +187,7 @@ body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;background:
 .opt:hover:not(:disabled){border-color:var(--primary);transform:translateX(3px)}
 .opt .ltr{width:28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--border);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
 .opt:disabled{cursor:default}
+.opt.selected{background:var(--primary-soft);border-color:var(--primary)}.opt.selected .ltr{background:var(--primary);color:#fff;border-color:var(--primary)}
 .opt.correct{background:var(--green-bg);border-color:var(--green)}.opt.correct .ltr{background:var(--green);color:#fff;border-color:var(--green)}.opt.correct .opt-ar{color:var(--green)}
 .opt.wrong{background:var(--red-bg);border-color:var(--red)}.opt.wrong .ltr{background:var(--red);color:#fff;border-color:var(--red)}.opt.wrong .opt-ar{color:var(--red)}
 .feedback{margin-top:6px;padding:10px 14px;border-radius:10px;font-weight:700;animation:fade .3s}
@@ -210,11 +211,12 @@ body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,sans-serif;background:
 .nav-grid button{aspect-ratio:1;font:inherit;font-size:11px;font-weight:600;border:2px solid transparent;border-radius:6px;background:var(--gray);color:var(--text);cursor:pointer;padding:0;transition:transform .15s}
 .nav-grid.compact button{font-size:13px;border-radius:8px}
 .nav-grid button:hover{transform:scale(1.12)}
+.nav-grid button.answered{background:var(--primary);color:#fff}
 .nav-grid button.correct{background:var(--green);color:#fff}.nav-grid button.wrong{background:var(--red);color:#fff}
 .nav-grid button.current{border-color:var(--primary);outline:2px solid var(--primary);outline-offset:1px}
 .legend{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:12px;color:var(--muted)}
 .dot{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:middle}
-.dot.correct{background:var(--green)}.dot.wrong{background:var(--red)}.dot.none{background:var(--gray)}.dot.current{border:2px solid var(--primary)}
+.dot.answered{background:var(--primary)}.dot.correct{background:var(--green)}.dot.wrong{background:var(--red)}.dot.none{background:var(--gray)}.dot.current{border:2px solid var(--primary)}
 
 /* Results */
 .res-hero{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;text-align:center;box-shadow:var(--shadow)}
