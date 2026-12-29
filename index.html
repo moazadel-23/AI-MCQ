@@ -3,42 +3,79 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Online Examination — 100 MCQs</title>
-<link rel="stylesheet" href="styles.css?v=2">
+<title>AI Online Examination — 100 MCQs · Bonus Exam · Quick Exam</title>
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 <header class="topbar" id="topbar">
   <div class="topbar-inner">
-    <div class="brand"><span class="logo">🧠</span><div><strong>AI Examination</strong><small>100 Multiple Choice Questions</small></div></div>
+    <div class="brand">
+      <span class="logo">🧠</span>
+      <div>
+        <strong>AI Examination</strong>
+        <small id="brandSub">100 Multiple Choice Questions</small>
+      </div>
+    </div>
     <div class="stats" id="stats"></div>
     <div class="actions">
       <button class="btn ghost" id="themeBtn" aria-label="Toggle theme">🌙</button>
       <button class="btn ghost" id="restartTop">↻ Restart</button>
     </div>
   </div>
-  <div class="progress-row">
+
+  <nav class="mode-bar" aria-label="Exam Modes">
+    <button type="button" class="mode-btn active" data-mode="mcq100" id="modeMcq100">
+      <span class="mode-icon">📚</span>
+      <span class="mode-copy">
+        <span class="mode-title">100 MCQs <span class="mode-ar" dir="rtl">100 سؤال</span></span>
+        <span class="mode-meta">Full Question Bank</span>
+      </span>
+      <span class="mode-pill" id="pillMcq100">100 Qs</span>
+    </button>
+
+    <button type="button" class="mode-btn" data-mode="bonus" id="modeBonus">
+      <span class="mode-icon">🏆</span>
+      <span class="mode-copy">
+        <span class="mode-title">Bonus Exam <span class="mode-ar" dir="rtl">امتحان البونص</span></span>
+        <span class="mode-meta">Solved · Sections A, B &amp; C</span>
+      </span>
+      <span class="mode-pill accent" id="pillBonus">40 Marks</span>
+    </button>
+
+    <button type="button" class="mode-btn" data-mode="quick" id="modeQuick">
+      <span class="mode-icon">⚡</span>
+      <span class="mode-copy">
+        <span class="mode-title">Quick Exam <span class="mode-ar" dir="rtl">امتحان سريع</span></span>
+        <span class="mode-meta">20 Random Qs · 10 Min</span>
+      </span>
+      <span class="mode-pill timer" id="pillQuick">10:00</span>
+    </button>
+  </nav>
+
+  <div class="progress-row" id="progressRow">
     <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
     <span id="progressText"></span>
     <span class="level" id="levelBadge"></span>
   </div>
 </header>
 
-<main class="layout">
+<main class="layout" id="mainLayout">
   <section id="examView">
-    <div class="page-head"><h2 id="pageTitle"></h2><span id="rangeText"></span></div>
+    <div id="modeBanner"></div>
+    <div class="page-head" id="pageHead"><h2 id="pageTitle"></h2><span id="rangeText"></span></div>
     <div id="questions"></div>
-    <div class="pager">
+    <div class="pager" id="pager">
       <button class="btn" id="prevBtn">← Previous</button>
       <span id="pagerInfo"></span>
       <button class="btn primary" id="nextBtn">Next →</button>
     </div>
-    <div class="finish-wrap"><button class="btn success" id="finishBtn">View Results</button></div>
+    <div class="finish-wrap" id="finishWrap"><button class="btn success" id="finishBtn">View Results</button></div>
   </section>
 
-  <aside class="navigator">
-    <div class="nav-head"><h3>Question Navigator</h3><button class="btn ghost close-nav" id="navClose">✕</button></div>
+  <aside class="navigator" id="navigator">
+    <div class="nav-head"><h3 id="navTitle">Question Navigator</h3><button class="btn ghost close-nav" id="navClose">✕</button></div>
     <div class="nav-grid" id="navGrid"></div>
-    <ul class="legend">
+    <ul class="legend" id="navLegend">
       <li><i class="dot correct"></i>Correct</li>
       <li><i class="dot wrong"></i>Incorrect</li>
       <li><i class="dot none"></i>Unanswered</li>
@@ -58,7 +95,7 @@
   </div>
 </div>
 
-<script src="data.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="data.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
